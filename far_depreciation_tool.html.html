@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FAR Depreciation & WDV Calculator (Single-File Offline)</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-2: #f0f2f5;
+      --border: #dfe3e8;
+      --text: #1c2430;
+      --muted: #5f6c7b;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    [data-theme="dark"] {
+      --bg: #0f141b;
+      --surface: #171e28;
+      --surface-2: #1f2835;
+      --border: #2c384a;
+      --text: #e6ecf2;
+      --muted: #9aa7b8;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-soft: #172554;
+      --ok: #4ade80;
+      --ok-bg: #052e16;
+      --warn: #fbbf24;
+      --warn-bg: #451a03;
+      --err: #f87171;
+      --err-bg: #450a0a;
+      --shadow: 0 2px 6px rgba(0,0,0,0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 20px 48px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-2); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--surface-2);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone strong { color: var(--accent); }
+    .dropzone p { margin: 4px 0 0; color: var(--muted); font-size: 0.82rem; }
+
+    .grid {
+      display: grid;
+      gap: 10px 12px;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-family: inherit;
+    }
+    .field input:focus, .field select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .badge-err { background: var(--err-bg); color: var(--err); }
+    .badge-neutral { background: var(--surface-2); color: var(--muted); }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+    }
+    .kpi .label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .kpi .val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi.err .val { color: var(--err); }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .toolbar input, .toolbar select {
+      padding: 6px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.84rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 520px;
+      overflow-y: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-2);
+      z-index: 2;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: var(--muted);
+    }
+    td.num, th.num { text-align: right; }
+    tr.row-error td { background: var(--err-bg); }
+    tr.row-warn td { background: var(--warn-bg); }
+    td input.inline-edit {
+      width: 78px;
+      padding: 3px 5px;
+      font-size: 0.8rem;
+      text-align: right;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .muted { color: var(--muted); font-size: 0.78rem; }
+    .hidden { display: none !important; }
+    .inline-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Fixed Asset Register — Depreciation & WDV Tool</h1>
+        <p id="engineModeText">100% offline • Zero external script tags • Checking Excel engine...</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn" id="btnSample">Download Sample</button>
+        <button class="btn btn-primary" id="btnExportExcel" disabled>Export Multi-Sheet Excel (.xls)</button>
+        <button class="btn" id="btnExportCsv" disabled>Export CSV</button>
+        <button class="btn" id="btnTheme" title="Toggle Light/Dark">Toggle Theme</button>
+      </div>
+    </header>
+
+    <!-- Step 1: Upload -->
+    <section class="card">
+      <div class="card-title">
+        <span>1. Upload Fixed Asset Register (.xlsx, .xls, .csv)</span>
+        <span id="fileStatus" class="badge badge-neutral">No file loaded</span>
+      </div>
+      <div id="dropzone" class="dropzone" tabindex="0">
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,text/csv" hidden />
+        <div><strong>Click to browse</strong> or drag &amp; drop your Excel or CSV FAR here</div>
+        <p>Multi-sheet .xlsx/.xls requires inline SheetJS below; .csv works with zero libraries.</p>
+      </div>
+      <div id="sheetControls" class="inline-row hidden">
+        <div class="field" style="min-width:220px;">
+          <label for="sheetSelect">Worksheet</label>
+          <select id="sheetSelect"></select>
+        </div>
+        <div class="field" style="width:160px;">
+          <label for="headerRowInput">Header Row (1-based)</label>
+          <input type="number" id="headerRowInput" min="1" value="1" />
+        </div>
+        <button class="btn" id="btnReloadSheet">Reload Sheet</button>
+      </div>
+    </section>
+
+    <!-- Step 2: Column Mapping -->
+    <section id="mappingCard" class="card hidden">
+      <div class="card-title">
+        <span>2. Column Mapping (Auto-detected — override if needed)</span>
+        <span id="mappingStatus" class="badge badge-neutral">Waiting...</span>
+      </div>
+      <div id="mappingGrid" class="grid"></div>
+    </section>
+
+    <!-- Step 3: Calculation Controls -->
+    <section class="card">
+      <div class="card-title">
+        <span>3. Global Period &amp; Calculation Controls</span>
+        <span class="muted">Changes recalculate instantly</span>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label for="periodStart">Period Start Date</label>
+          <input type="date" id="periodStart" value="2025-04-01" />
+        </div>
+        <div class="field">
+          <label for="periodEnd">Period End Date</label>
+          <input type="date" id="periodEnd" value="2026-03-31" />
+        </div>
+        <div class="field">
+          <label for="defaultMethod">Default Method</label>
+          <select id="defaultMethod">
+            <option value="WDV">WDV (Written Down Value)</option>
+            <option value="SLM">SLM (Straight Line)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="convention">Pro-Rata Convention</label>
+          <select id="convention">
+            <option value="EXACT_DAYS">Exact Days (Actual/365 or 366)</option>
+            <option value="MONTHLY">Pro-rata Monthly (12ths)</option>
+            <option value="HALF_YEAR">Half-Year (&ge;180 days = 100%, &lt;180 = 50%)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wdvRateMode">WDV Rate Fallback (if blank)</label>
+          <select id="wdvRateMode">
+            <option value="SALVAGE_FORMULA">Salvage Formula: 1 - (S/C)^(1/n)</option>
+            <option value="DECLINING_DOUBLE">Double Declining: 2 / Life</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="roundingMode">Rounding Mode</label>
+          <select id="roundingMode">
+            <option value="2DEC">2 Decimals</option>
+            <option value="INT">Nearest Whole Unit (Rupee)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="floorRule">Floor Rule</label>
+          <select id="floorRule">
+            <option value="SALVAGE">Stop at Salvage Value</option>
+            <option value="ZERO">Stop at Zero</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="defaultSalvagePct">Default Salvage % (if blank)</label>
+          <input type="number" id="defaultSalvagePct" min="0" max="100" step="0.5" value="5" />
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <section id="kpiSection" class="kpis hidden">
+      <div class="kpi"><div class="label">Total Assets</div><div class="val" id="kpiCount">0</div></div>
+      <div class="kpi"><div class="label">Total Gross Cost</div><div class="val" id="kpiCost">0</div></div>
+      <div class="kpi"><div class="label">Opening Accum. Dep.</div><div class="val" id="kpiOpenAcc">0</div></div>
+      <div class="kpi"><div class="label">Period Depreciation</div><div class="val" id="kpiPeriodDep">0</div></div>
+      <div class="kpi"><div class="label">Closing WDV</div><div class="val" id="kpiCloseWdv">0</div></div>
+      <div class="kpi err"><div class="label">Flagged / Error Rows</div><div class="val" id="kpiErrors">0</div></div>
+    </section>
+
+    <!-- Step 4: Review Table -->
+    <section id="previewCard" class="card hidden">
+      <div class="card-title">
+        <span>4. Review &amp; Inline Overrides</span>
+        <span class="muted" id="rowSummaryText"></span>
+      </div>
+      <div class="toolbar">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="searchInput" placeholder="Search asset ID, name, category..." style="min-width:240px;" />
+          <select id="statusFilter">
+            <option value="ALL">All Statuses</option>
+            <option value="Active">Active</option>
+            <option value="Fully Depreciated">Fully Depreciated</option>
+            <option value="Disposed">Disposed</option>
+            <option value="Error">Error</option>
+            <option value="WARN_ONLY">Has Warnings/Notes</option>
+          </select>
+        </div>
+        <button class="btn" id="btnResetEdits">Reset Inline Edits</button>
+      </div>
+      <div class="table-wrap">
+        <table id="previewTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Asset ID</th>
+              <th>Asset Name</th>
+              <th>Category</th>
+              <th>Method</th>
+              <th>Put to Use</th>
+              <th class="num">Gross Cost</th>
+              <th class="num">Salvage (Edit)</th>
+              <th class="num">Life Yrs (Edit)</th>
+              <th class="num">Rate % (Edit)</th>
+              <th class="num">Opening Acc. Dep.</th>
+              <th class="num">Eligible Base</th>
+              <th class="num">Period Dep.</th>
+              <th class="num">Closing Acc. Dep.</th>
+              <th class="num">Closing WDV</th>
+              <th>Status</th>
+              <th>Audit Notes</th>
+            </tr>
+          </thead>
+          <tbody id="previewBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- INLINE_XLSX_HOOK: Optional — paste SheetJS xlsx.full.min.js contents here for offline .xlsx/.xls support -->
+  <script id="inline-xlsx"></script>
+
+  <script>
+    const HAS_XLSX = () => typeof window.XLSX !== "undefined";
+
+    const CANONICAL_FIELDS = [
+      { key: "asset_id", label: "Asset ID / Code", required: true, aliases: ["asset id", "asset code", "code", "id", "asset no", "asset_id", "tag", "fa code"] },
+      { key: "asset_name", label: "Asset Name / Desc", required: true, aliases: ["asset name", "description", "asset description", "particulars", "name", "item", "asset_name"] },
+      { key: "gross_cost", label: "Gross Cost / Block", required: true, aliases: ["gross cost", "original cost", "cost", "gross block", "purchase cost", "acquisition cost", "capitalized cost", "gross_cost"] },
+      { key: "put_to_use_date", label: "Put-to-Use Date", required: true, aliases: ["put to use date", "put to use", "capitalization date", "cap date", "purchase date", "acquisition date", "date of acquisition", "in service date", "put_to_use_date"] },
+      { key: "useful_life_years", label: "Useful Life (Yrs)", required: false, aliases: ["useful life", "life", "life years", "useful life years", "estimated life", "useful_life_years", "useful life (yrs)"] },
+      { key: "dep_rate_pct", label: "Dep. Rate (%)", required: false, aliases: ["dep rate", "depreciation rate", "rate", "rate %", "wdv rate", "slm rate", "dep_rate_pct", "dep rate (%)"] },
+      { key: "salvage_value", label: "Salvage / Residual", required: false, aliases: ["salvage value", "salvage", "residual value", "scrap value", "salvage_value"] },
+      { key: "opening_acc_dep", label: "Opening Accum. Dep.", required: false, aliases: ["opening acc dep", "opening accumulated depreciation", "accumulated depreciation", "acc dep", "opening dep", "op acc dep", "opening_acc_dep"] },
+      { key: "opening_wdv", label: "Opening WDV", required: false, aliases: ["opening wdv", "op wdv", "net block", "wdv", "written down value", "opening_wdv"] },
+      { key: "method", label: "Method (SLM/WDV)", required: false, aliases: ["method", "dep method", "depreciation method", "basis"] },
+      { key: "category", label: "Category / Block", required: false, aliases: ["category", "block", "asset class", "asset category", "class", "group"] },
+      { key: "disposal_date", label: "Disposal Date", required: false, aliases: ["disposal date", "sale date", "sold date", "retirement date", "date of disposal", "disposal_date"] },
+      { key: "disposal_proceeds", label: "Disposal Proceeds", required: false, aliases: ["disposal proceeds", "sale proceeds", "sale value", "proceeds", "disposal_proceeds"] }
+    ];
+
+    const state = {
+      workbook: null,
+      sheetNames: [],
+      rawMatrix: [],
+      headers: [],
+      rows: [],
+      mapping: {},
+      inlineOverrides: {},
+      calculated: []
+    };
+
+    const $ = id => document.getElementById(id);
+
+    function init() {
+      $("engineModeText").textContent = HAS_XLSX()
+        ? "100% offline • Embedded SheetJS active (.xlsx, .xls, .csv)"
+        : "100% offline • CSV active (paste SheetJS into #inline-xlsx for .xlsx/.xls)";
+
+      $("btnTheme").addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+      });
+
+      const dz = $("dropzone");
+      const fi = $("fileInput");
+      dz.addEventListener("click", () => fi.click());
+      dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", e => {
+        e.preventDefault();
+        dz.classList.remove("dragover");
+        if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+      });
+      fi.addEventListener("change", e => {
+        if (e.target.files[0]) handleFile(e.target.files[0]);
+      });
+
+      $("sheetSelect").addEventListener("change", loadSelectedSheet);
+      $("btnReloadSheet").addEventListener("click", loadSelectedSheet);
+      $("btnSample").addEventListener("click", downloadSample);
+      $("btnExportExcel").addEventListener("click", exportMultiSheetExcelXml);
+      $("btnExportCsv").addEventListener("click", exportCsv);
+      $("btnResetEdits").addEventListener("click", () => { state.inlineOverrides = {}; recalculate(); });
+
+      ["periodStart", "periodEnd", "defaultMethod", "convention", "wdvRateMode", "roundingMode", "floorRule", "defaultSalvagePct"].forEach(id => {
+        $(id).addEventListener("change", recalculate);
+        $(id).addEventListener("input", recalculate);
+      });
+      $("searchInput").addEventListener("input", renderTable);
+      $("statusFilter").addEventListener("change", renderTable);
+    }
+
+    function handleFile(file) {
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      $("fileStatus").textContent = file.name;
+      $("fileStatus").className = "badge badge-ok";
+      state.inlineOverrides = {};
+
+      if (ext === "csv") {
+        const reader = new FileReader();
+        reader.onload = e => {
+          state.workbook = null;
+          state.sheetNames = ["CSV_Data"];
+          state.rawMatrix = parseCSV(e.target.result);
+          populateSheetControls(false);
+          applyHeaderRow();
+        };
+        reader.readAsText(file);
+        return;
+      }
+
+      if (!HAS_XLSX()) {
+        alert("This file is ." + ext + ", which requires SheetJS pasted into the #inline-xlsx script tag inside this HTML file. Save your workbook as .csv to use it without SheetJS.");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        const data = new Uint8Array(e.target.result);
+        state.workbook = XLSX.read(data, { type: "array", cellDates: false });
+        state.sheetNames = state.workbook.SheetNames || [];
+        populateSheetControls(true);
+        loadSelectedSheet();
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function populateSheetControls(showSelect) {
+      $("sheetControls").classList.remove("hidden");
+      const sel = $("sheetSelect");
+      sel.innerHTML = "";
+      state.sheetNames.forEach(name => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        sel.appendChild(opt);
+      });
+      sel.parentElement.style.display = showSelect ? "flex" : "none";
+      $("headerRowInput").value = 1;
+    }
+
+    function loadSelectedSheet() {
+      if (state.workbook) {
+        const name = $("sheetSelect").value || state.sheetNames[0];
+        const ws = state.workbook.Sheets[name];
+        state.rawMatrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true });
+      }
+      applyHeaderRow();
+    }
+
+    function applyHeaderRow() {
+      const idx = Math.max(0, (parseInt($("headerRowInput").value, 10) || 1) - 1);
+      const rawHeaders = state.rawMatrix[idx] || [];
+      state.headers = rawHeaders.map((h, i) => String(h || "").trim() || `Column_${i + 1}`);
+      state.rows = [];
+      for (let r = idx + 1; r < state.rawMatrix.length; r++) {
+        const arr = state.rawMatrix[r] || [];
+        const hasData = arr.some(v => v !== null && v !== undefined && String(v).trim() !== "");
+        if (!hasData) continue;
+        const obj = { __rowNum: r + 1 };
+        state.headers.forEach((h, i) => { obj[h] = arr[i] ?? ""; });
+        state.rows.push(obj);
+      }
+      autoMapColumns();
+      renderMappingBar();
+      recalculate();
+      $("mappingCard").classList.remove("hidden");
+      $("kpiSection").classList.remove("hidden");
+      $("previewCard").classList.remove("hidden");
+      const hasRows = state.rows.length > 0;
+      $("btnExportExcel").disabled = !hasRows;
+      $("btnExportCsv").disabled = !hasRows;
+    }
+
+    function normalizeHeader(s) {
+      return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    }
+
+    function autoMapColumns() {
+      state.mapping = {};
+      const normHeaders = state.headers.map(h => ({ raw: h, norm: normalizeHeader(h) }));
+      const used = new Set();
+      for (const field of CANONICAL_FIELDS) {
+        let best = "";
+        let bestScore = 0;
+        for (const h of normHeaders) {
+          if (used.has(h.raw)) continue;
+          let score = 0;
+          for (const alias of field.aliases) {
+            const a = normalizeHeader(alias);
+            if (h.norm === a) score = Math.max(score, 100);
+            else if (h.norm.includes(a) || a.includes(h.norm)) score = Math.max(score, 70);
+          }
+          if (score > bestScore) { bestScore = score; best = h.raw; }
+        }
+        state.mapping[field.key] = best;
+        if (best) used.add(best);
+      }
+    }
+
+    function renderMappingBar() {
+      const grid = $("mappingGrid");
+      grid.innerHTML = "";
+
+      CANONICAL_FIELDS.forEach(f => {
+        const div = document.createElement("div");
+        div.className = "field";
+        const lbl = document.createElement("label");
+        lbl.innerHTML = `${f.label}${f.required ? ' <span style="color:var(--err)">*</span>' : ""}`;
+        const sel = document.createElement("select");
+        sel.innerHTML = `<option value="">-- Not Mapped --</option>` +
+          state.headers.map(h => `<option value="${escapeHtml(h)}" ${state.mapping[f.key] === h ? "selected" : ""}>${escapeHtml(h)}</option>`).join("");
+        sel.addEventListener("change", () => {
+          state.mapping[f.key] = sel.value;
+          updateMappingBadge();
+          recalculate();
+        });
+        div.appendChild(lbl);
+        div.appendChild(sel);
+        grid.appendChild(div);
+      });
+      updateMappingBadge();
+    }
+
+    function updateMappingBadge() {
+      const missing = CANONICAL_FIELDS.filter(f => f.required && !state.mapping[f.key]).map(f => f.label);
+      const badge = $("mappingStatus");
+      if (missing.length === 0) {
+        badge.textContent = "All required fields mapped";
+        badge.className = "badge badge-ok";
+      } else {
+        badge.textContent = `Missing: ${missing.join(", ")}`;
+        badge.className = "badge badge-err";
+      }
+    }
+
+    function parseNum(v) {
+      if (typeof v === "number" && Number.isFinite(v)) return v;
+      if (v === null || v === undefined) return NaN;
+      const s = String(v).replace(/,/g, "").replace(/[₹$€£\s%]/g, "").trim();
+      if (s === "") return NaN;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function parseDate(v) {
+      if (!v && v !== 0) return null;
+      if (typeof v === "number" && v > 20000 && v < 80000) {
+        const epoch = Date.UTC(1899, 11, 30);
+        const d = new Date(epoch + Math.round(v) * 86400000);
+        return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+      }
+      const s = String(v).trim();
+      if (!s) return null;
+      const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (iso) return new Date(Date.UTC(+iso[1], +iso[2] - 1, +iso[3]));
+      const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+      if (dmy) {
+        const a = +dmy[1], b = +dmy[2], y = +dmy[3];
+        if (b > 12) return new Date(Date.UTC(y, a - 1, b));
+        return new Date(Date.UTC(y, b - 1, a));
+      }
+      const parsed = new Date(s);
+      return isNaN(parsed) ? null : new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate()));
+    }
+
+    function fmtDate(d) {
+      return d ? d.toISOString().slice(0, 10) : "";
+    }
+
+    function daysBetweenInclusive(a, b) {
+      if (!a || !b || b < a) return 0;
+      return Math.round((b - a) / 86400000) + 1;
+    }
+
+    function roundVal(n, mode) {
+      if (!Number.isFinite(n)) return 0;
+      return mode === "INT" ? Math.round(n) : Math.round(n * 100) / 100;
+    }
+
+    function fmtNum(n, mode) {
+      if (!Number.isFinite(n)) return "-";
+      const digits = mode === "INT" ? 0 : 2;
+      return n.toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+
+    function recalculate() {
+      const pStart = parseDate($("periodStart").value);
+      const pEnd = parseDate($("periodEnd").value);
+      const defaultMethod = $("defaultMethod").value;
+      const convention = $("convention").value;
+      const wdvRateMode = $("wdvRateMode").value;
+      const roundingMode = $("roundingMode").value;
+      const floorRule = $("floorRule").value;
+      const defaultSalvagePct = parseNum($("defaultSalvagePct").value) || 0;
+      const periodTotalDays = daysBetweenInclusive(pStart, pEnd) || 365;
+
+      const idCounts = {};
+      state.rows.forEach(r => {
+        const id = state.mapping.asset_id ? String(r[state.mapping.asset_id] || "").trim() : "";
+        if (id) idCounts[id] = (idCounts[id] || 0) + 1;
+      });
+
+      state.calculated = state.rows.map((raw, idx) => {
+        const get = k => (state.mapping[k] ? raw[state.mapping[k]] : "");
+        const ov = state.inlineOverrides[idx] || {};
+        const notes = [];
+        let hasError = false;
+        let hasWarn = false;
+
+        const assetId = String(get("asset_id") || `ROW-${idx + 1}`).trim();
+        const assetName = String(get("asset_name") || "").trim();
+        const category = String(get("category") || "Uncategorized").trim() || "Uncategorized";
+        if (idCounts[assetId] > 1) { notes.push("Duplicate Asset ID"); hasWarn = true; }
+
+        const grossCost = parseNum(get("gross_cost"));
+        const putToUse = parseDate(get("put_to_use_date"));
+        const disposalDate = parseDate(get("disposal_date"));
+        const disposalProceeds = parseNum(get("disposal_proceeds"));
+
+        let salvage = ov.salvage !== undefined ? parseNum(ov.salvage) : parseNum(get("salvage_value"));
+        let life = ov.life !== undefined ? parseNum(ov.life) : parseNum(get("useful_life_years"));
+        let ratePct = ov.rate !== undefined ? parseNum(ov.rate) : parseNum(get("dep_rate_pct"));
+
+        let method = String(get("method") || "").trim().toUpperCase();
+        if (method !== "SLM" && method !== "WDV") {
+          method = defaultMethod;
+          if (String(get("method") || "").trim() !== "") {
+            notes.push(`Unknown method -> ${defaultMethod}`);
+            hasWarn = true;
+          }
+        }
+
+        if (!Number.isFinite(grossCost) || grossCost <= 0) { notes.push("Invalid/missing Gross Cost"); hasError = true; }
+        if (!putToUse) { notes.push("Missing/invalid Put-to-Use Date"); hasError = true; }
+        if (!Number.isFinite(salvage)) {
+          salvage = Number.isFinite(grossCost) ? roundVal((grossCost * defaultSalvagePct) / 100, roundingMode) : 0;
+          if (floorRule === "SALVAGE") notes.push(`Salvage defaulted to ${defaultSalvagePct}%`);
+        }
+        if (Number.isFinite(grossCost) && salvage >= grossCost) { notes.push("Salvage >= Gross Cost"); hasError = true; }
+
+        let openAcc = parseNum(get("opening_acc_dep"));
+        const openWdvInput = parseNum(get("opening_wdv"));
+        if (!Number.isFinite(openAcc)) {
+          if (Number.isFinite(openWdvInput) && Number.isFinite(grossCost)) {
+            openAcc = Math.max(0, grossCost - openWdvInput);
+            notes.push("Opening Acc. Dep. derived from Opening WDV");
+          } else {
+            openAcc = 0;
+          }
+        }
+        const openWdv = Number.isFinite(grossCost) ? Math.max(0, grossCost - openAcc) : 0;
+        const floorVal = floorRule === "SALVAGE" ? Math.max(0, salvage) : 0;
+
+        let activeDays = 0;
+        let factor = 0;
+        let status = "Active";
+
+        if (!hasError && pStart && pEnd) {
+          const effStart = putToUse > pStart ? putToUse : pStart;
+          const effEnd = disposalDate && disposalDate < pEnd ? disposalDate : pEnd;
+
+          if (disposalDate && disposalDate < pStart) {
+            status = "Disposed";
+            notes.push("Disposed prior to period");
+          } else if (effStart <= effEnd) {
+            activeDays = daysBetweenInclusive(effStart, effEnd);
+            if (convention === "EXACT_DAYS") factor = activeDays / periodTotalDays;
+            else if (convention === "MONTHLY") {
+              const months = (effEnd.getUTCFullYear() - effStart.getUTCFullYear()) * 12 + (effEnd.getUTCMonth() - effStart.getUTCMonth()) + 1;
+              factor = Math.min(1, Math.max(0, months / 12));
+            } else {
+              factor = activeDays >= 180 ? 1 : 0.5;
+            }
+            if (disposalDate && disposalDate <= pEnd) {
+              status = "Disposed";
+              notes.push(`Disposed on ${fmtDate(disposalDate)}${Number.isFinite(disposalProceeds) ? ` (Proceeds: ${disposalProceeds})` : ""}`);
+            }
+          } else {
+            notes.push("Not put to use during period");
+          }
+        }
+
+        let eligibleBase = 0;
+        let periodDep = 0;
+
+        if (!hasError && factor > 0) {
+          if (method === "SLM") {
+            eligibleBase = Math.max(0, grossCost - floorVal);
+            let annualDep = 0;
+            if (Number.isFinite(ratePct) && ratePct > 0) {
+              annualDep = eligibleBase * (ratePct / 100);
+            } else if (Number.isFinite(life) && life > 0) {
+              annualDep = eligibleBase / life;
+              ratePct = roundVal((annualDep / eligibleBase) * 100, "2DEC");
+            } else {
+              notes.push("Missing Life or Rate for SLM");
+              hasError = true;
+            }
+            periodDep = annualDep * factor;
+          } else {
+            eligibleBase = openWdv;
+            if (!Number.isFinite(ratePct) || ratePct <= 0) {
+              if (Number.isFinite(life) && life > 0) {
+                ratePct = (wdvRateMode === "SALVAGE_FORMULA" && floorVal > 0 && grossCost > 0)
+                  ? (1 - Math.pow(floorVal / grossCost, 1 / life)) * 100
+                  : (2 / life) * 100;
+                ratePct = Math.round(ratePct * 100) / 100;
+                notes.push(wdvRateMode === "SALVAGE_FORMULA" ? "WDV rate via salvage formula" : "WDV rate via double-declining");
+              } else {
+                notes.push("Missing Life or Rate for WDV");
+                hasError = true;
+              }
+            }
+            if (!hasError) periodDep = eligibleBase * (ratePct / 100) * factor;
+          }
+        }
+
+        if (hasError) {
+          status = "Error";
+          periodDep = 0;
+        } else {
+          const maxDep = Math.max(0, openWdv - floorVal);
+          if (periodDep > maxDep) { periodDep = maxDep; notes.push("Capped at floor value"); }
+          if (openWdv <= floorVal && status !== "Disposed") { status = "Fully Depreciated"; periodDep = 0; }
+          else if (openWdv - periodDep <= floorVal && status === "Active") { status = "Fully Depreciated"; }
+        }
+
+        periodDep = roundVal(periodDep, roundingMode);
+        const closeAcc = roundVal(openAcc + periodDep, roundingMode);
+        const closeWdv = roundVal(Math.max(0, (Number.isFinite(grossCost) ? grossCost : 0) - closeAcc), roundingMode);
+
+        return {
+          idx, raw, assetId, assetName, category, method,
+          putToUse: fmtDate(putToUse),
+          grossCost: Number.isFinite(grossCost) ? grossCost : 0,
+          salvage: Number.isFinite(salvage) ? salvage : 0,
+          life: Number.isFinite(life) ? life : "",
+          ratePct: Number.isFinite(ratePct) ? ratePct : "",
+          openAcc, openWdv,
+          eligibleBase: roundVal(eligibleBase, roundingMode),
+          periodDep, closeAcc, closeWdv, activeDays, status, hasError, hasWarn,
+          notes: notes.join("; ")
+        };
+      });
+
+      renderKPIs(roundingMode);
+      renderTable();
+    }
+
+    function renderKPIs(mode) {
+      let cost = 0, openAcc = 0, pDep = 0, cWdv = 0, errs = 0;
+      state.calculated.forEach(r => {
+        cost += r.grossCost; openAcc += r.openAcc; pDep += r.periodDep; cWdv += r.closeWdv;
+        if (r.hasError || r.hasWarn) errs++;
+      });
+      $("kpiCount").textContent = state.calculated.length.toLocaleString("en-IN");
+      $("kpiCost").textContent = fmtNum(cost, mode);
+      $("kpiOpenAcc").textContent = fmtNum(openAcc, mode);
+      $("kpiPeriodDep").textContent = fmtNum(pDep, mode);
+      $("kpiCloseWdv").textContent = fmtNum(cWdv, mode);
+      $("kpiErrors").textContent = errs.toLocaleString("en-IN");
+    }
+
+    function renderTable() {
+      const q = $("searchInput").value.toLowerCase().trim();
+      const sf = $("statusFilter").value;
+      const mode = $("roundingMode").value;
+      const tbody = $("previewBody");
+      tbody.innerHTML = "";
+
+      const filtered = state.calculated.filter(r => {
+        if (sf === "WARN_ONLY" && !r.hasWarn && !r.hasError) return false;
+        if (sf !== "ALL" && sf !== "WARN_ONLY" && r.status !== sf) return false;
+        if (!q) return true;
+        return r.assetId.toLowerCase().includes(q) || r.assetName.toLowerCase().includes(q) ||
+          r.category.toLowerCase().includes(q) || r.notes.toLowerCase().includes(q);
+      });
+
+      $("rowSummaryText").textContent = `Showing ${filtered.length} of ${state.calculated.length} rows`;
+
+      filtered.forEach(r => {
+        const tr = document.createElement("tr");
+        if (r.hasError) tr.className = "row-error";
+        else if (r.hasWarn) tr.className = "row-warn";
+
+        const badgeCls = r.status === "Error" ? "badge-err"
+          : r.status === "Fully Depreciated" ? "badge-neutral"
+          : r.status === "Disposed" ? "badge-warn" : "badge-ok";
+
+        tr.innerHTML = `
+          <td>${r.idx + 1}</td>
+          <td><strong>${escapeHtml(r.assetId)}</strong></td>
+          <td>${escapeHtml(r.assetName)}</td>
+          <td>${escapeHtml(r.category)}</td>
+          <td>${r.method}</td>
+          <td>${r.putToUse || "-"}</td>
+          <td class="num">${fmtNum(r.grossCost, mode)}</td>
+          <td class="num"><input class="inline-edit" type="number" step="any" data-idx="${r.idx}" data-field="salvage" value="${r.salvage}" /></td>
+          <td class="num"><input class="inline-edit" type="number" step="any" data-idx="${r.idx}" data-field="life" value="${r.life}" /></td>
+          <td class="num"><input class="inline-edit" type="number" step="0.01" data-idx="${r.idx}" data-field="rate" value="${r.ratePct}" /></td>
+          <td class="num">${fmtNum(r.openAcc, mode)}</td>
+          <td class="num">${fmtNum(r.eligibleBase, mode)}</td>
+          <td class="num"><strong>${fmtNum(r.periodDep, mode)}</strong></td>
+          <td class="num">${fmtNum(r.closeAcc, mode)}</td>
+          <td class="num"><strong>${fmtNum(r.closeWdv, mode)}</strong></td>
+          <td><span class="badge ${badgeCls}">${r.status}</span></td>
+          <td class="muted">${escapeHtml(r.notes)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll("input.inline-edit").forEach(inp => {
+        inp.addEventListener("change", e => {
+          const i = +e.target.dataset.idx, f = e.target.dataset.field;
+          state.inlineOverrides[i] = state.inlineOverrides[i] || {};
+          state.inlineOverrides[i][f] = e.target.value;
+          recalculate();
+        });
+      });
+    }
+
+    function buildOutputRows() {
+      return state.calculated.map(r => {
+        const cleanRaw = { ...r.raw };
+        delete cleanRaw.__rowNum;
+        return {
+          ...cleanRaw,
+          Calc_Asset_ID: r.assetId,
+          Calc_Category: r.category,
+          Calc_Method: r.method,
+          Calc_Put_To_Use: r.putToUse,
+          Calc_Gross_Cost: r.grossCost,
+          Calc_Salvage_Value: r.salvage,
+          Calc_Useful_Life_Yrs: r.life,
+          Calc_Dep_Rate_Pct: r.ratePct,
+          Calc_Opening_Acc_Dep: r.openAcc,
+          Calc_Eligible_Base: r.eligibleBase,
+          Calc_Period_Depreciation: r.periodDep,
+          Calc_Closing_Acc_Dep: r.closeAcc,
+          Calc_Closing_WDV: r.closeWdv,
+          Calc_Active_Days: r.activeDays,
+          Calc_Status: r.status,
+          Calc_Audit_Notes: r.notes
+        };
+      });
+    }
+
+    function exportMultiSheetExcelXml() {
+      const calcRows = buildOutputRows();
+      const exceptions = calcRows.filter((_, i) => state.calculated[i].hasError || state.calculated[i].hasWarn);
+      const byCat = {};
+      state.calculated.forEach(r => {
+        if (!byCat[r.category]) byCat[r.category] = { Category: r.category, Count: 0, Gross_Cost: 0, Opening_Acc_Dep: 0, Period_Dep: 0, Closing_WDV: 0 };
+        byCat[r.category].Count++;
+        byCat[r.category].Gross_Cost += r.grossCost;
+        byCat[r.category].Opening_Acc_Dep += r.openAcc;
+        byCat[r.category].Period_Dep += r.periodDep;
+        byCat[r.category].Closing_WDV += r.closeWdv;
+      });
+      const summaryRows = Object.values(byCat);
+
+      const toSheetXml = (name, rows) => {
+        if (!rows.length) rows = [{ Status: "No records" }];
+        const cols = Object.keys(rows[0]);
+        const headXml = `<Row>${cols.map(c => `<Cell><Data ss:Type="String">${escapeXml(c)}</Data></Cell>`).join("")}</Row>`;
+        const bodyXml = rows.map(row => `<Row>${cols.map(c => {
+          const v = row[c];
+          if (typeof v === "number" && Number.isFinite(v)) return `<Cell><Data ss:Type="Number">${v}</Data></Cell>`;
+          return `<Cell><Data ss:Type="String">${escapeXml(String(v ?? ""))}</Data></Cell>`;
+        }).join("")}</Row>`).join("");
+        return `<Worksheet ss:Name="${escapeXml(name)}"><Table>${headXml}${bodyXml}</Table></Worksheet>`;
+      };
+
+      const xml = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  ${toSheetXml("FAR_Calculated", calcRows)}
+  ${toSheetXml("Summary", summaryRows)}
+  ${toSheetXml("Exceptions", exceptions.length ? exceptions : [{ Status: "No exceptions flagged" }])}
+</Workbook>`;
+
+      const blob = new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      triggerDownload(blob, `FAR_Depreciation_Output_${$("periodEnd").value || "export"}.xls`);
+    }
+
+    function exportCsv() {
+      const calcRows = buildOutputRows();
+      if (!calcRows.length) return;
+      const headers = Object.keys(calcRows[0]);
+      downloadCSV([headers, ...calcRows.map(r => headers.map(h => r[h] ?? ""))], `FAR_Depreciation_Output_${$("periodEnd").value || "export"}.csv`);
+    }
+
+    function downloadSample() {
+      const sampleRows = [
+        ["Asset ID", "Asset Name", "Category", "Put to Use Date", "Gross Cost", "Useful Life (Yrs)", "Dep Rate (%)", "Salvage Value", "Opening Acc Dep", "Method", "Disposal Date", "Disposal Proceeds"],
+        ["FA-1001", "CNC Milling Machine", "Plant & Machinery", "2023-04-10", 1200000, 10, "", 60000, 320000, "WDV", "", ""],
+        ["FA-1002", "Dell Latitude Laptops (10)", "Computers", "2024-06-01", 850000, 3, "", 42500, 260000, "WDV", "", ""],
+        ["FA-1003", "Office Furniture Set", "Furniture", "2025-10-15", 240000, 10, 10, 12000, 0, "SLM", "", ""],
+        ["FA-1004", "Delivery Van", "Vehicles", "2022-05-01", 950000, 8, 25.89, 47500, 510000, "WDV", "2025-12-20", 300000],
+        ["FA-1005", "Corrupted Row Example", "Misc", "", -5000, "", "", "", "", "SLM", "", ""]
+      ];
+      downloadCSV(sampleRows, "Sample_Fixed_Asset_Register.csv");
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cur = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cur += '"'; i++; }
+          else if (ch === '"') inQuotes = false;
+          else cur += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ",") { row.push(cur); cur = ""; }
+          else if (ch === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; }
+          else if (ch !== "\r") cur += ch;
+        }
+      }
+      if (cur || row.length) { row.push(cur); rows.push(row); }
+      return rows;
+    }
+
+    function downloadCSV(aoa, filename) {
+      const csv = aoa.map(row => row.map(v => {
+        const s = String(v ?? "");
+        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      }).join(",")).join("\r\n");
+      triggerDownload(new Blob([csv], { type: "text/csv;charset=utf-8;" }), filename);
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+    function escapeXml(s) {
+      return String(s ?? "").replace(/[<>&'"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]));
+    }
+
+    init();
+  </script>
+</body>
+</html>
